@@ -1,0 +1,60 @@
+--- a/run.py
++++ b/run.py
+@@ -83,10 +83,26 @@
+             
+     dataset = make_dataset(id_dataset=config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
+     dataset.episodes.sort(key=lambda ep: ep.episode_id)
++    # EPISODE_STRIDE=k keeps every k-th episode in that order
++    dataset.episodes = dataset.episodes[::int(os.environ.get("EPISODE_STRIDE", 1))]
++    # EPISODE_LIST=<file of episode ids> keeps those episodes only (e.g. the training episodes of the critics' collect)
++    if os.environ.get("EPISODE_LIST"):
++        keep = set(open(os.environ["EPISODE_LIST"]).read().split())
++        dataset.episodes = [ep for ep in dataset.episodes if str(ep.episode_id) in keep]
++        print(f"EPISODE_LIST: {len(dataset.episodes)} of {len(keep)} listed episodes found", flush=True)
+     np.random.seed(42)
+     
+     
+-    dataset_split = dataset.get_splits(split_num)[split_id]
++    # UNEVEN_SPLITS=1 keeps every episode when the count is not a multiple of split_num (equal splits drop the remainder)
++    dataset_split = dataset.get_splits(split_num, allow_uneven_splits=os.environ.get("UNEVEN_SPLITS") == "1")[split_id]
++    # SKIP_DONE=1 drops episodes whose decision log exists (the arbiter agent writes it last), so a restarted split resumes
++    if os.environ.get("SKIP_DONE") == "1":
++        done_dir = os.path.join(result_path, "decisions")
++        done = {f[:-6] for f in os.listdir(done_dir)} if os.path.isdir(done_dir) else set()
++        dataset_split.episodes = [ep for ep in dataset_split.episodes if str(ep.episode_id) not in done]
++        print(f"SKIP_DONE: {len(dataset_split.episodes)} episodes left in split {split_id}", flush=True)
++        if not dataset_split.episodes:
++            return
+     
+     evaluate_agent(config, split_id, dataset_split, model_path, result_path, model_name, exp_save)
+   
+@@ -107,6 +123,10 @@
+         from agent_uninavid import UniNaVid_Agent
+         agent = UniNaVid_Agent(model_path, result_path, exp_save)
+ 
++    elif model_name == "uni-navid-arbiter":  # agent_uninavid_arbiter.py: ArbiterVLN (ARBITER_MODE)
++        from agent_uninavid_arbiter import UniNaVidArbiter_Agent
++        agent = UniNaVidArbiter_Agent(model_path, result_path, exp_save, env)
++
+ 
+     num_episodes = len(env.episodes)
+     
+@@ -114,7 +134,7 @@
+     EARLY_STOP_STEPS = config.EVAL.EARLY_STOP_STEPS
+ 
+     
+-    target_key = {"distance_to_goal", "success", "spl", "path_length", "oracle_success"}
++    target_key = {"distance_to_goal", "success", "spl", "path_length", "oracle_success", "ndtw", "sdtw"}  # ndtw/sdtw: RxR only
+ 
+     count = 0
+     
+@@ -158,6 +178,9 @@
+             with open(os.path.join(os.path.join(result_path, "log"),"stats_{}.json".format(env.current_episode.episode_id)), "w") as f:
+                 json.dump(result_dict, f, indent=4)
+ 
++    if hasattr(agent, "flush"):  # the arbiter agent writes an episode's decision log at the next reset
++        agent.flush()
++
+ 
+ 
+ if __name__ == "__main__":

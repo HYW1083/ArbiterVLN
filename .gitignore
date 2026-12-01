@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.sock
+/third_party/
+/runs/
+/critics/
+/data/
+/work/

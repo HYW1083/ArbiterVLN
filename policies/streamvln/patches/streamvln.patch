@@ -1,0 +1,51 @@
+--- a/streamvln/habitat_extensions/measures.py
++++ b/streamvln/habitat_extensions/measures.py
+@@ -23,7 +23,10 @@
+ # from utils import maps
+ # from habitat_extensions.task import RxRVLNCEDatasetV1
+ 
+-cv2 = try_cv2_import()
++try:
++    import cv2
++except Exception:
++    cv2 = None
+ 
+ 
+ def euclidean_distance(
+--- a/streamvln/streamvln_eval.py
++++ b/streamvln/streamvln_eval.py
+@@ -203,7 +203,12 @@
+         if os.path.exists(os.path.join(self.output_path, f'result.json')):
+             with open(os.path.join(self.output_path, f'result.json'),'r') as f:
+                 for line in f.readlines():
+-                    res = json.loads(line)
++                    try:
++                        res = json.loads(line)
++                    except json.JSONDecodeError:  # a summary line glued to the next one by an earlier resume
++                        continue
++                    if "scene_id" not in res:  # the summary line a finished run appends
++                        continue
+                     done_res.append([res["scene_id"], res["episode_id"], res["episode_instruction"]])
+                     if get_rank() == 0:
+                         sucs.append(res['success'])
+@@ -310,7 +315,10 @@
+                         poses = pose_list[-1:]
+                         intrinsics = intrinsic_list[-1:]
+                         # import ipdb; ipdb.set_trace()
+-                        if step_id != 0 and step_id % self.num_frames == 0:
++                        # Attach the history whenever the prompt carries the memory token (a new segment after step 0).
++                        # Same as 'step_id % num_frames == 0' while every chunk has 4 actions; a shorter chunk would put
++                        # the next segment off the 32-step grid and send the memory token without memory features.
++                        if step_id != 0 and output_ids is None:
+                             if self.num_history is None:
+                                 history_ids = slice(0, time_ids[0], self.num_future_steps)
+                             else:
+@@ -578,7 +586,7 @@
+     print(result_all)
+     if get_rank() == 0:
+         with open(os.path.join(args.output_path, f'result.json'), 'a') as f:
+-            f.write(json.dumps(result_all))
++            f.write(json.dumps(result_all) + "\n")  # so that a resumed shard appends on a new line
+ 
+ if __name__ == "__main__":
+     eval()

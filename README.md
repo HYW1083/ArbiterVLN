@@ -7,7 +7,7 @@
 <sup>1</sup>Department of Computer Science, Loughborough University, United Kingdom<br>
 <sup>2</sup>School of Architecture, Building, and Civil Engineering, Loughborough University, United Kingdom
 
-[Paper (arXiv, coming soon)](#) &nbsp;|&nbsp; Code (coming soon)
+[Paper (arXiv, coming soon)](#) &nbsp;|&nbsp; [Code](#code)
 
 </div>
 
@@ -96,7 +96,45 @@ An ArbiterVLN run on a Jackal robot, seen from an external camera; *t* is the ac
 
 ## Code
 
-The code and trained critics will be released here.
+ArbiterVLN runs on top of each policy's own repository, which stays unchanged apart from a small patch. This repository
+holds the policy-agnostic part and, for each policy, a setup script that clones the policy at the commit we used,
+applies the patch and adds our files.
+
+```
+arbitervln/              policy-agnostic part
+  rule.py                bounded two-stage arbitration
+  move_critic/           Move Critic: model, training, inference server
+  stop_critic.py         Stop Critic: MLP on the policy's hidden state
+  train_stop_critic.py
+  client.py              client of the Move Critic server (numpy only, runs in every policy environment)
+  data/                  critic datasets from the policy's rollouts
+  calibrate_alpha.py     the arbitration bound from the policy's own likelihood gaps
+policies/
+  streamvln/  correctnav/  uninavid/      setup script, patch, added files, pipeline scripts, README
+episodes/                training episodes of the critics: R2R-CE 2,705, RxR-CE English 5,000 (the same for all policies)
+tools/                   paired McNemar test and bootstrap confidence interval between two runs
+```
+
+Each policy runs in its own environment (see its repository); the Move Critic runs in a separate one
+(`requirements-critic.txt`, transformers 5) and serves the policy processes over a Unix socket.
+The pipeline is the same for every policy:
+
+1. **Collect**: the policy runs on the training episodes and logs, at every call, its hidden states and the oracle costs
+   of all candidates (20% of the calls execute a random library move, to visit off-path states).
+2. **Critic datasets**: the policy's hidden states, its own view encodings and the labels.
+3. **Train** the Move Critic (multi-GPU) and the Stop Critic (CPU).
+4. **Calibrate** alpha at the shared quantile rho* = 0.8 (`python -m arbitervln.calibrate_alpha`).
+5. **Evaluate** on val-unseen with one Move Critic server per GPU.
+
+| Policy | Instructions | z (layer) | alpha | STOP | Move Critic training |
+|---|---|---|---|---|---|
+| StreamVLN | [policies/streamvln](policies/streamvln/README.md) | 24 | 1.733 | initiation | 3 epochs (fold 0 held out) + 1 epoch on all scenes |
+| CorrectNav | [policies/correctnav](policies/correctnav/README.md) | 24 | 4.173 | veto | 3 epochs on all scenes |
+| Uni-NaVid | [policies/uninavid](policies/uninavid/README.md) | 16 | 0.836 | initiation | 3 epochs on all scenes |
+
+With *initiation*, the critics may start a STOP; with *veto*, they only confirm or reject a STOP the policy proposes.
+
+The trained critics will be released on Hugging Face.
 
 ## Citation
 
