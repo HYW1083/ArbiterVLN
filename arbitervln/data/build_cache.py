@@ -35,7 +35,7 @@ def build_cache(collect, cache, layer=24):
     width, dim = first["last_states"].shape[1], first["last_states"].shape[-1]
     sizes = [np.load(p)["step"].shape[0] for p in paths]
     offsets = np.concatenate([[0], np.cumsum(sizes)])
-    z = np.lib.format.open_memmap(os.path.join(cache, "z.npy"), "w+", np.float16, (offsets[-1], width, dim))
+    z = np.lib.format.open_memmap(os.path.join(cache, "z.npy"), "w+", np.float16, (int(offsets[-1]), width, dim))
     meta = {k: [None] * len(paths) for k in KEYS}
 
     def one(i):

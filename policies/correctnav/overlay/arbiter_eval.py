@@ -27,7 +27,7 @@ Environment:
   STOP_CRITIC         critic: the Stop Critic checkpoint
   VLN_DATA            directory with datasets/ and scene_datasets/ (default ./data)
   DATA_PATH           episodes file, "{split}" filled in (default VLN_DATA/datasets/R2R_VLNCE_v1-3/{split}/{split}.json.gz;
-                      RxR-CE English: VLN_DATA/datasets/rxr/{split}/{split}_guide_en.json.gz)
+                      RxR-CE English: VLN_DATA/datasets/RxR_VLNCE_v0/{split}/{split}_guide_en.json.gz)
   MAX_STEPS           step limit (default 162, the official one; the paper uses 400 on RxR-CE)
   EPISODE_IDS         file with one episode id per line: only those episodes (the collects' training subsets)
   EPISODE_STRIDE      keep every k-th episode (default 1)

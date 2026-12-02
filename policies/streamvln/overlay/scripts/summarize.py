@@ -5,7 +5,7 @@ nDTW follows VLN-CE: exact DTW between the deduplicated agent positions and the 
 nDTW = exp(-DTW / (len(gt) * 3.0)), SDTW = success * nDTW.
 
     python scripts/summarize.py --output_path runs/streamvln/rxr_val_unseen \
-        --gt_path data/datasets/rxr/val_unseen/val_unseen_guide_gt.json.gz
+        --gt_path data/datasets/RxR_VLNCE_v0/val_unseen/val_unseen_guide_gt.json.gz
 """
 import argparse
 import glob

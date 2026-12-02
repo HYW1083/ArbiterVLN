@@ -1,10 +1,11 @@
-"""Convert RxR-CE guide episodes into the R2RVLN-v1 format that StreamVLN's eval loads.
+"""English RxR-CE guide episodes of a split in the R2RVLN-v1 format that the StreamVLN and CorrectNav evaluations load:
+<rxr_root>/<split>/<split>_guide_en.json.gz.
 
-Keeps English instructions only (en-US + en-IN), drops RxR-specific instruction fields
-that habitat's InstructionData does not accept, and adds an empty instruction_vocab.
+Keeps English instructions only (en-US + en-IN), drops RxR-specific instruction fields that habitat's InstructionData does
+not accept, and adds an empty instruction_vocab. Uni-NaVid reads the original guide files and filters the language itself.
 
-    python scripts/prepare_rxr_ce_en.py --split val_unseen
-    python scripts/prepare_rxr_ce_en.py --split val_unseen --num_episodes 3 --out_split val_unseen_smoke
+    python tools/prepare_rxr_en.py --split train
+    python tools/prepare_rxr_en.py --split val_unseen
 """
 import argparse
 import gzip
@@ -17,7 +18,7 @@ EPISODE_KEYS = ["episode_id", "trajectory_id", "scene_id", "info", "reference_pa
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--rxr_root", default="data/datasets/rxr")
+    parser.add_argument("--rxr_root", default="data/datasets/RxR_VLNCE_v0")
     parser.add_argument("--split", default="val_unseen")
     parser.add_argument("--out_split", default=None, help="defaults to --split")
     parser.add_argument("--languages", nargs="+", default=["en-US", "en-IN"])
