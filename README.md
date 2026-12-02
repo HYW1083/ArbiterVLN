@@ -201,6 +201,12 @@ If you find our work helpful, please consider citing:
 }
 ```
 
+## ⚖️ License
+
+The code is released under the [MIT License](LICENSE). The files in `policies/streamvln/` modify StreamVLN and follow its
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license. The critics are released under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+
 ## 🙏 Acknowledgements
 
 ArbiterVLN builds on [StreamVLN](https://github.com/OpenRobotLab/StreamVLN),
