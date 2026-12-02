@@ -53,23 +53,11 @@ Val-unseen splits of R2R-CE and RxR-CE (English).
 ## 🗂️ Code Structure
 
 ```
-arbitervln/              policy-agnostic part
-  rule.py                bounded two-stage arbitration
-  move_critic/           Move Critic: model, training, inference server
-  stop_critic.py         Stop Critic: MLP on the policy's hidden state
-  train_stop_critic.py
-  client.py              client of the Move Critic server (numpy only, runs in every policy environment)
-  data/                  critic datasets from the policy's rollouts
-  calibrate_alpha.py     the arbitration bound from the policy's own likelihood gaps
-policies/
-  lib.sh                 shared by the pipeline scripts of all policies
-  streamvln/  correctnav/  uninavid/      setup script, patch, added files, pipeline scripts, README
-episodes/                training episodes of the critics: R2R-CE 2,705, RxR-CE English 5,000 (the same for all policies)
-tools/                   RxR-CE English episodes; paired McNemar test and bootstrap confidence interval between two runs
+arbitervln/            bounded arbitration rule, Move Critic, Stop Critic, critic datasets, alpha calibration
+policies/              one directory per policy: setup script, our files, pipeline scripts
+episodes/              training episodes of the critics
+tools/                 data preparation and significance tests
 ```
-
-Each policy keeps its own environment. The Move Critic runs in a separate one and serves the policy processes over a
-Unix socket.
 
 ## ⚙️ Getting Started
 
@@ -94,8 +82,8 @@ We test under the following environments:
     conda activate arbitervln
     pip install -r requirements-critic.txt
     ```
-    The Move Critic starts from [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B). Set `ARBITERVLN_QWEN` to a
-    local copy if the machine has no access to Hugging Face.
+    Without access to Hugging Face, set `ARBITERVLN_QWEN` to a local copy of
+    [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
 
 3. **Set up the policies**
 
@@ -108,10 +96,7 @@ We test under the following environments:
     Then build each policy's environment as its own README describes:
     [StreamVLN](https://github.com/OpenRobotLab/StreamVLN),
     [CorrectNav](https://github.com/owlet914/CorrectNav),
-    [NaVid-VLN-CE](https://github.com/jzhzhang/NaVid-VLN-CE).
-
-Run each policy's scripts in that policy's environment. They find the critic environment by its name `arbitervln` (or
-set `CRITIC_PY` to its python).
+    [NaVid-VLN-CE](https://github.com/jzhzhang/NaVid-VLN-CE). Run each policy's scripts in its own environment.
 
 ## 💾 Data Preparation
 
@@ -166,23 +151,18 @@ The policies use their official checkpoints:
 | CorrectNav | `checkpoint-1400` (download link in the [CorrectNav README](https://github.com/owlet914/CorrectNav)) | `third_party/CorrectNav/checkpoints/` |
 | Uni-NaVid | [uninavid-7b-full-224-video-fps-1-grid-2](https://huggingface.co/Jzzhang/Uni-NaVid) and `eva_vit_g.pth` (link in the [Uni-NaVid README](https://github.com/jzhzhang/Uni-NaVid)) | `third_party/NaVid-VLN-CE/model_zoo/` |
 
-The trained critics will be released on Hugging Face. The scripts read them from `critics/<policy>/move/best.pt` (with
-its `model_config.json`) and `critics/<policy>/stop_critic.pt`, or from `MOVE_CRITIC` and `STOP_CRITIC`.
+The trained critics will be released on Hugging Face; the scripts read them from `critics/<policy>/`.
 
 ## 🧪 Evaluation
 
 ```bash
-bash policies/streamvln/scripts/eval.sh r2r      # or rxr
-bash policies/correctnav/scripts/eval.sh r2r
-bash policies/uninavid/scripts/eval.sh r2r
+bash policies/streamvln/scripts/eval.sh r2r              # StreamVLN + ArbiterVLN on R2R-CE (or rxr)
+MODE=none bash policies/streamvln/scripts/eval.sh r2r    # StreamVLN alone
 ```
 
-The script starts the Move Critic server and then the policy processes on every visible GPU. Each run writes
-`summary.txt` (SR, SPL, OS, NE) and logs every decision: the candidates, their log-likelihoods, the critics' costs and
-STOP probabilities, and the chosen candidate.
-
-`MODE=none` evaluates the policy alone, and `BASELINE=<run directory>` adds a paired McNemar test against that run. The
-other settings, such as GPUs and paths, are listed at the top of `policies/lib.sh`.
+Replace `streamvln` by `correctnav` or `uninavid` for the other policies. Each run uses every visible GPU and writes
+`summary.txt` (SR, SPL, OS, NE) and a log of every decision to `runs/<policy>/`. The other settings are listed at the
+top of `policies/lib.sh`.
 
 ## 🏋️ Training
 
@@ -194,19 +174,14 @@ bash policies/streamvln/scripts/build_critic_data.sh
 bash policies/streamvln/scripts/train_critics.sh
 ```
 
-1. **Collect** (`runs/<policy>/collect/{r2r,rxr}`): the policy runs on the training episodes in `episodes/` and logs, at
-   every call, its hidden states and the oracle costs of all candidates. At 20% of the calls a random library move is
+1. **Collect**: the policy runs on the training episodes in `episodes/`. At 20% of the calls a random library move is
    executed instead of the policy's chunk, so that off-path states are visited.
-2. **Critic datasets** (`runs/<policy>/critic_data/{r2r,rxr}`): the policy's hidden states, its own encodings of the
-   views and the labels. One worker per GPU encodes the views.
-3. **Train** (`critics/<policy>`): the Move Critic from Qwen3.5-0.8B for 3 epochs on every scene, on 4 GPUs as in the
-   paper (the first 4, or every GPU of `GPUS` when it is set), and the Stop Critic on the CPU. The script then calibrates α: half the 0.8-quantile of the policy's top-1
-   minus top-2 log-likelihood over the collects.
+2. **Critic datasets**: the policy's hidden states, its own encodings of the views, and the labels.
+3. **Train**: the Move Critic from Qwen3.5-0.8B for 3 epochs on 4 GPUs, the Stop Critic on the CPU, and α from the
+   policy's likelihood gaps.
 
-`collect.sh` and `build_critic_data.sh` take `r2r` or `rxr` to process one dataset only. `TRAIN_ARGS` passes extra
-arguments to `arbitervln.move_critic.train`, e.g. `"--save_every 2000 --resume"` for a restartable run. Policy-specific
-notes are in each policy's README: [StreamVLN](policies/streamvln/README.md), [CorrectNav](policies/correctnav/README.md),
-[Uni-NaVid](policies/uninavid/README.md).
+Policy-specific notes are in each policy's README: [StreamVLN](policies/streamvln/README.md),
+[CorrectNav](policies/correctnav/README.md), [Uni-NaVid](policies/uninavid/README.md).
 
 ## 📜 Citation
 
