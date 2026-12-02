@@ -99,8 +99,7 @@ We test under the following environments:
 
 3. **Set up the policies**
 
-    Each setup script clones the official repository at the commit used in the paper, applies our patch, copies our
-    files into it and links its `data/` to the `data/` of this repository:
+    Each setup script downloads the policy's official code and adds our files to it:
     ```bash
     bash policies/streamvln/setup.sh     # -> third_party/StreamVLN
     bash policies/correctnav/setup.sh    # -> third_party/CorrectNav
