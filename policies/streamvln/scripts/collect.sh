@@ -3,7 +3,7 @@
 # for a random library move chunk at 20% of the calls. Every call stores layer 24 at each candidate's last action token,
 # the candidates' log-likelihoods and their oracle costs. Output: $RUNS/collect/{r2r,rxr}.
 #
-#   GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/streamvln/scripts/collect.sh [r2r] [rxr]
+#   bash policies/streamvln/scripts/collect.sh [r2r] [rxr]
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DATASETS=$(datasets "$@")

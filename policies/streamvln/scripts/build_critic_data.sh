@@ -3,7 +3,7 @@
 # view at every call, rendered from the logged pose and encoded by StreamVLN's own SigLIP tower (views/, one worker per
 # GPU), and the critic's index (index/).
 #
-#   GPUS="0 1 2 3" bash policies/streamvln/scripts/build_critic_data.sh [r2r] [rxr]
+#   bash policies/streamvln/scripts/build_critic_data.sh [r2r] [rxr]
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DATASETS=$(datasets "$@")

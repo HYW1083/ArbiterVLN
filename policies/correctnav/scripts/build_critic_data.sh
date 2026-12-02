@@ -4,7 +4,7 @@
 # (views/, one worker per GPU), and the critic's index (index/). The renderer runs in the StreamVLN checkout and
 # environment (STREAMVLN_DIR, STREAMVLN_PY in common.sh).
 #
-#   GPUS="0 1 2 3" bash policies/correctnav/scripts/build_critic_data.sh [r2r] [rxr]
+#   bash policies/correctnav/scripts/build_critic_data.sh [r2r] [rxr]
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DATASETS=$(datasets "$@")

@@ -1,41 +1,60 @@
 # Shared by the pipeline scripts of every policy (policies/<policy>/scripts/*.sh). Each policy's common.sh sets POLICY and
 # sources this file. Every variable can be overridden from the environment.
 #
-#   POLICY_PY       python of the policy's environment (collect, rendering or encoding the views, evaluation)
-#   CRITIC_PY       python of the critic environment, requirements-critic.txt (critic datasets, training, servers, alpha)
+#   POLICY_PY       python of the policy's environment (default: python, i.e. the active environment)
+#   CRITIC_PY       python of the critic environment, requirements-critic.txt (default: the conda environment "arbitervln")
 #   VLN_DATA        datasets/R2R_VLNCE_v1-3, datasets/RxR_VLNCE_v0 and scene_datasets/mp3d (default: data/)
 #   RUNS            collects, critic datasets and evaluations (default: runs/<policy>)
 #   CRITICS         trained critics (default: critics/<policy>)
-#   GPUS            GPU ids, e.g. "0 1 2 3"
-#   PROCS_PER_GPU   policy processes per GPU during collect and evaluation (default 1)
+#   GPUS            GPU ids (default: CUDA_VISIBLE_DEVICES, else every GPU)
+#   PROCS_PER_GPU   policy processes per GPU during collect and evaluation (default: as many as the GPU memory holds,
+#                   at most 3: 3 on an 80 GB GPU, 2 for Uni-NaVid)
 #   CRITIC_SERVERS  evaluation: "one" Move Critic server on the first GPU of GPUS for all processes, or one server
 #                   "per_gpu" (the default depends on the policy's call rate, common.sh)
 #   SOCKET_DIR      directory of the servers' Unix sockets (default /tmp; socket paths are limited to 107 bytes)
 LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$LIB_DIR/.." && pwd)
+
+# The python of a conda environment, found by its name (empty if conda does not know it).
+conda_python() { "${CONDA_EXE:-conda}" env list 2>/dev/null | awk -v n="$1" '$1 == n { print $NF "/bin/python"; exit }'; }
+
 POLICY_PY=${POLICY_PY:-python}
+CRITIC_PY=${CRITIC_PY:-$(conda_python arbitervln)}
 CRITIC_PY=${CRITIC_PY:-python}
 VLN_DATA=$(realpath -m "${VLN_DATA:-$REPO/data}")
 RUNS=$(realpath -m "${RUNS:-$REPO/runs/$POLICY}")
 CRITICS=$(realpath -m "${CRITICS:-$REPO/critics/$POLICY}")
+GPUS_GIVEN=${GPUS:+1}
+GPUS=${GPUS:-${CUDA_VISIBLE_DEVICES:-$(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null)}}
 GPUS=$(echo ${GPUS:-0} | tr ',' ' ')
-PROCS_PER_GPU=${PROCS_PER_GPU:-1}
 SOCKET_DIR=${SOCKET_DIR:-/tmp}
 R2R_DIR=$VLN_DATA/datasets/R2R_VLNCE_v1-3
 RXR_DIR=$VLN_DATA/datasets/RxR_VLNCE_v0
 export POLICY_PY CRITIC_PY VLN_DATA NUMPY_MADVISE_HUGEPAGE=0 PYTHONPATH=$REPO${PYTHONPATH:+:$PYTHONPATH}
 export MAGNUM_LOG=quiet HABITAT_SIM_LOG=quiet GLOG_minloglevel=2
 
-# One entry per policy process: GPUS="0 1" with PROCS_PER_GPU=2 gives "0 0 1 1".
+# Policy processes per GPU: PROCS_PER_GPU, or as many as fit in the first GPU's memory next to a Move Critic server
+# (PROC_GB per process, common.sh), at most 3.
+procs_per_gpu() {
+  if [ -n "${PROCS_PER_GPU:-}" ]; then echo "$PROCS_PER_GPU"; return; fi
+  local mib n
+  mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i "${GPUS%% *}" 2>/dev/null | head -n 1)
+  n=$(( (${mib:-0} / 1024 - 8) / PROC_GB ))
+  [ "$n" -ge 1 ] || n=1
+  [ "$n" -le 3 ] || n=3
+  echo "$n"
+}
+
+# One entry per policy process: GPUS="0 1" with 2 processes per GPU gives "0 0 1 1".
 proc_gpus() {
-  local out="" g i
-  for g in $GPUS; do for ((i = 0; i < PROCS_PER_GPU; i++)); do out="$out $g"; done; done
+  local out="" g i n
+  n=$(procs_per_gpu)
+  for g in $GPUS; do for ((i = 0; i < n; i++)); do out="$out $g"; done; done
   echo $out
 }
 
 unique_gpus() { printf '%s\n' $GPUS | sort -un | tr '\n' ' '; }
 
-comma_gpus() { echo $GPUS | tr ' ' ','; }
 
 # The datasets named on the command line (r2r, rxr), both by default.
 datasets() {
@@ -107,9 +126,13 @@ calibrate_alpha() {
       | tee "$CRITICS/alpha.txt"
 }
 
-# Move Critic training on every GPU of GPUS (torchrun); TRAIN_ARGS adds arguments of arbitervln.move_critic.train.
+# Move Critic training with torchrun, as in the paper on 4 GPUs x 8 calls: the first 4 GPUs, or every GPU of GPUS when it
+# is set. TRAIN_ARGS adds arguments of arbitervln.move_critic.train.
 train_move_critic() {
-  CUDA_VISIBLE_DEVICES=$(comma_gpus) PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "$CRITIC_PY" -m torch.distributed.run --nproc_per_node "$(echo $GPUS | wc -w)" \
+  local gpus=$GPUS
+  [ -n "$GPUS_GIVEN" ] || gpus=$(echo $GPUS | cut -d' ' -f1-4)
+  CUDA_VISIBLE_DEVICES=$(echo $gpus | tr ' ' ',') PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True "$CRITIC_PY" \
+      -m torch.distributed.run --nproc_per_node "$(echo $gpus | wc -w)" \
       --master_port "${MASTER_PORT:-29641}" -m arbitervln.move_critic.train --data "$RUNS/critic_data/r2r" \
       "$RUNS/critic_data/rxr" "$@" ${TRAIN_ARGS:-}
 }

@@ -16,7 +16,7 @@ Setup, data, evaluation and training work the same way for every policy and are 
 | Critic views | Uni-NaVid's own EVA-ViT-G tokens of each call's frame, 8 × 8 (1408-d) |
 | Bound α (ρ* = 0.8) | 0.836 |
 | τ | 4 actions |
-| Move Critic servers | one per GPU of `GPUS`: the processes call the critic about 16 times per second at 12 processes |
+| Move Critic servers | one per GPU |
 | Move Critic training | 3 epochs on every scene (540 min on 4 A100) |
 
 ## Setup
@@ -35,15 +35,15 @@ Setup, data, evaluation and training work the same way for every policy and are 
 ## Commands
 
 ```bash
-GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/uninavid/scripts/eval.sh r2r          # or rxr
-MODE=none GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/uninavid/scripts/eval.sh r2r   # Uni-NaVid alone
-GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/uninavid/scripts/collect.sh
-DELETE_FEATURES=1 GPUS="0 1 2 3" bash policies/uninavid/scripts/build_critic_data.sh
-GPUS="0 1 2 3" bash policies/uninavid/scripts/train_critics.sh
+bash policies/uninavid/scripts/eval.sh r2r               # or rxr
+MODE=none bash policies/uninavid/scripts/eval.sh r2r     # Uni-NaVid alone
+bash policies/uninavid/scripts/collect.sh
+DELETE_FEATURES=1 bash policies/uninavid/scripts/build_critic_data.sh
+bash policies/uninavid/scripts/train_critics.sh
 ```
 
-- A policy process holds about 16 GB and peaks at 24–30 GB, so 2 per 80 GB GPU is safe. A process that runs out of
-  memory restarts and resumes its split (`ATTEMPTS`, default 5).
+- A policy process holds about 16 GB and peaks at 24–30 GB, so 2 run on an 80 GB GPU. A process that runs out of memory
+  restarts and resumes its split (`ATTEMPTS`, default 5).
 - Uni-NaVid samples its reply; this agent seeds the draw by scene, episode and step. The paper's baseline rows come
   from the official agent (`run.py --model-name uni-navid`, as in NaVid-VLN-CE's README).
 - The collect cuts each dataset into splits (`R2R_SPLITS`, default 24; `RXR_SPLITS`, default 48) that the processes take

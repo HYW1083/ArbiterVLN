@@ -3,7 +3,7 @@
 # index (index/), and every call's frame encoded by Uni-NaVid's own EVA-ViT-G tower at 8 x 8 (views/, one worker per GPU).
 # DELETE_FEATURES=1 removes each raw feature file of the collect once its rows are in the cache (about 50 GB in all).
 #
-#   GPUS="0 1 2 3" bash policies/uninavid/scripts/build_critic_data.sh [r2r] [rxr]
+#   bash policies/uninavid/scripts/build_critic_data.sh [r2r] [rxr]
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DATASETS=$(datasets "$@")

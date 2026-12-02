@@ -7,6 +7,7 @@ LAYER=24                 # policy state z
 DEFAULT_ALPHA=1.733      # paper (rho* = 0.8)
 DEFAULT_STOP=initiation  # paper
 DEFAULT_CRITIC_SERVERS=one  # about 6.7 calls/s with 12 processes: one server is busy 40% of the time
+PROC_GB=22                # GPU memory of one policy process
 
 # habitat config (relative to the checkout), VLN-CE training episodes and the nDTW ground truth of a dataset
 preset() {

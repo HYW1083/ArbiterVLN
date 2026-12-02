@@ -7,6 +7,7 @@ LAYER=16                 # policy state z
 DEFAULT_ALPHA=0.836      # paper (rho* = 0.8)
 DEFAULT_STOP=initiation  # paper
 DEFAULT_CRITIC_SERVERS=per_gpu  # about 16 calls/s with 12 processes: more than one server can handle
+PROC_GB=30                # GPU memory of one policy process (peak)
 
 # evaluation and collect configs (relative to the checkout) and VLN-CE training episodes of a dataset
 preset() {

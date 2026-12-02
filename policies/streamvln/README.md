@@ -16,7 +16,7 @@ Setup, data, evaluation and training work the same way for every policy and are 
 | Critic views | StreamVLN's own SigLIP tokens of the view, re-rendered from the logged pose (1152-d) |
 | Bound α (ρ* = 0.8) | 1.733 |
 | τ | 4 actions |
-| Move Critic servers | one, on the first GPU of `GPUS` (`CRITIC_SERVERS=per_gpu` for one per GPU) |
+| Move Critic servers | one, on the first GPU |
 | Move Critic training | 3 epochs on every scene (240 min on 4 A100) |
 
 | R2R-CE val-unseen | NE | OS | SR | SPL |
@@ -35,15 +35,14 @@ Setup, data, evaluation and training work the same way for every policy and are 
 ## Commands
 
 ```bash
-GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/streamvln/scripts/eval.sh r2r          # or rxr
-MODE=none GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/streamvln/scripts/eval.sh r2r   # StreamVLN alone
-GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/streamvln/scripts/collect.sh
-GPUS="0 1 2 3" bash policies/streamvln/scripts/build_critic_data.sh
-GPUS="0 1 2 3" bash policies/streamvln/scripts/train_critics.sh
+bash policies/streamvln/scripts/eval.sh r2r              # or rxr
+MODE=none bash policies/streamvln/scripts/eval.sh r2r    # StreamVLN alone
+bash policies/streamvln/scripts/collect.sh
+bash policies/streamvln/scripts/build_critic_data.sh
+bash policies/streamvln/scripts/train_critics.sh
 ```
 
-A policy process takes about 22 GB, so 3 fit on an 80 GB GPU next to a Move Critic server. `SAVE_VIDEO=1` also writes a
-video of every episode.
+A policy process takes about 22 GB, so 3 run on an 80 GB GPU. `SAVE_VIDEO=1` also writes a video of every episode.
 
 ## Files
 

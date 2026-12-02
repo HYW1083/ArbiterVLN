@@ -3,7 +3,7 @@
 #   Stop Critic: MLP on z, 2 epochs (CPU, in parallel with the Move Critic; holds the 1.76 M STOP candidates, about 30 GB)
 #   Move Critic: 3 epochs on every scene (540 min on 4 A100)
 #
-#   GPUS="0 1 2 3" bash policies/uninavid/scripts/train_critics.sh
+#   bash policies/uninavid/scripts/train_critics.sh
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 mkdir -p "$CRITICS"

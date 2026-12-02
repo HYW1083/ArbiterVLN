@@ -5,7 +5,7 @@
 # Each dataset is cut into splits (R2R_SPLITS, RXR_SPLITS) that the processes take from a queue; a failed split restarts
 # up to three times and resumes, and rerunning the script resumes the unfinished ones.
 #
-#   GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/uninavid/scripts/collect.sh [r2r] [rxr]
+#   bash policies/uninavid/scripts/collect.sh [r2r] [rxr]
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 DATASETS=$(datasets "$@")

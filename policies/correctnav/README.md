@@ -16,7 +16,7 @@ Setup, data, evaluation and training work the same way for every policy and are 
 | Critic views | CorrectNav's own SigLIP tokens of the view, re-rendered from the logged pose (1152-d) |
 | Bound α (ρ* = 0.8) | 4.173 |
 | τ | 4 actions |
-| Move Critic servers | one, on the first GPU of `GPUS` (`CRITIC_SERVERS=per_gpu` for one per GPU) |
+| Move Critic servers | one, on the first GPU |
 | Move Critic training | 3 epochs on every scene (about 7 h on 4 A100) |
 
 ## Setup
@@ -26,20 +26,20 @@ Setup, data, evaluation and training work the same way for every policy and are 
 - Environment: CorrectNav's README (Python 3.10, habitat-sim 0.3.3, habitat-lab 0.3.1, the `CorrectNav` package).
 - Checkpoint: `third_party/CorrectNav/checkpoints/checkpoint-1400`, or set `CHECKPOINT`.
 - `build_critic_data.sh` renders the critic views with the StreamVLN overlay's renderer, which builds the same SigLIP
-  tower class. It needs the StreamVLN checkout and environment: `policies/streamvln/setup.sh`, then `STREAMVLN_PY`
-  (default `python`) and `STREAMVLN_DIR` (default `third_party/StreamVLN`).
+  tower class. It needs the StreamVLN checkout (`policies/streamvln/setup.sh`) and environment, found by its name `streamvln` (or set
+  `STREAMVLN_PY`).
 
 ## Commands
 
 ```bash
-GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/correctnav/scripts/eval.sh r2r          # or rxr
-MODE=none GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/correctnav/scripts/eval.sh r2r   # CorrectNav alone
-GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/correctnav/scripts/collect.sh
-STREAMVLN_PY=<streamvln env>/bin/python GPUS="0 1 2 3" bash policies/correctnav/scripts/build_critic_data.sh
-GPUS="0 1 2 3" bash policies/correctnav/scripts/train_critics.sh
+bash policies/correctnav/scripts/eval.sh r2r              # or rxr
+MODE=none bash policies/correctnav/scripts/eval.sh r2r    # CorrectNav alone
+bash policies/correctnav/scripts/collect.sh
+bash policies/correctnav/scripts/build_critic_data.sh
+bash policies/correctnav/scripts/train_critics.sh
 ```
 
-A policy process takes about 22 GB. The step limit is 162 on R2R-CE and 400 on RxR-CE.
+A policy process takes about 22 GB, so 3 run on an 80 GB GPU. The step limit is 162 on R2R-CE and 400 on RxR-CE.
 
 ## Evaluation switches
 

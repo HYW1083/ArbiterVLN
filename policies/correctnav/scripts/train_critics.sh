@@ -3,7 +3,7 @@
 #   Stop Critic: MLP on z, 2 epochs (CPU, in parallel with the Move Critic)
 #   Move Critic: 3 epochs on every scene (about 7 h on 4 A100 80 GB)
 #
-#   GPUS="0 1 2 3" bash policies/correctnav/scripts/train_critics.sh
+#   bash policies/correctnav/scripts/train_critics.sh
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 mkdir -p "$CRITICS"

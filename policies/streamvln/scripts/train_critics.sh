@@ -3,7 +3,7 @@
 #   Stop Critic: MLP on z, 2 epochs (CPU, in parallel with the Move Critic)
 #   Move Critic: 3 epochs on every scene (240 min on 4 A100)
 #
-#   GPUS="0 1 2 3" bash policies/streamvln/scripts/train_critics.sh
+#   bash policies/streamvln/scripts/train_critics.sh
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 mkdir -p "$CRITICS"

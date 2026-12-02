@@ -102,20 +102,17 @@ We test under the following environments:
     Each setup script clones the official repository at the commit used in the paper, applies our patch, copies our
     files into it and links its `data/` to the `data/` of this repository:
     ```bash
-    bash policies/streamvln/setup.sh     # third_party/StreamVLN (e188b08)
-    bash policies/correctnav/setup.sh    # third_party/CorrectNav (f719e7f)
-    bash policies/uninavid/setup.sh      # third_party/NaVid-VLN-CE (ce2f804) + third_party/Uni-NaVid (79ef5ea)
+    bash policies/streamvln/setup.sh     # -> third_party/StreamVLN
+    bash policies/correctnav/setup.sh    # -> third_party/CorrectNav
+    bash policies/uninavid/setup.sh      # -> third_party/NaVid-VLN-CE, third_party/Uni-NaVid
     ```
     Then build each policy's environment as its own README describes:
     [StreamVLN](https://github.com/OpenRobotLab/StreamVLN),
     [CorrectNav](https://github.com/owlet914/CorrectNav),
     [NaVid-VLN-CE](https://github.com/jzhzhang/NaVid-VLN-CE).
 
-4. **Point the scripts at the environments**
-    ```bash
-    export CRITIC_PY=/path/to/envs/arbitervln/bin/python
-    export POLICY_PY=/path/to/envs/<policy>/bin/python    # the environment of the policy you run
-    ```
+Run each policy's scripts in that policy's environment. They find the critic environment by its name `arbitervln` (or
+set `CRITIC_PY` to its python).
 
 ## 💾 Data Preparation
 
@@ -175,23 +172,20 @@ its `model_config.json`) and `critics/<policy>/stop_critic.pt`, or from `MOVE_CR
 
 ## 🧪 Evaluation
 
-The three policies share the same scripts and options. Replace `r2r` by `rxr` for RxR-CE.
-
 ```bash
-GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/streamvln/scripts/eval.sh r2r
-GPUS="0 1 2 3" PROCS_PER_GPU=3 bash policies/correctnav/scripts/eval.sh r2r
-GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/uninavid/scripts/eval.sh r2r
+bash policies/streamvln/scripts/eval.sh r2r      # or rxr
+bash policies/correctnav/scripts/eval.sh r2r
+bash policies/uninavid/scripts/eval.sh r2r
 ```
 
-In the default `critic` mode, the script first starts the Move Critic server and then the policy processes. Each run
-writes `summary.txt` (SR, SPL, OS, NE) and logs every decision: the candidates, their log-likelihoods, the critics'
-costs and STOP probabilities, and the chosen candidate. A policy process takes about 22 GB (StreamVLN, CorrectNav) or
-24–30 GB (Uni-NaVid), and a Move Critic server about 6 GB.
+The script starts the Move Critic server and then the policy processes on every visible GPU. Each run writes
+`summary.txt` (SR, SPL, OS, NE) and logs every decision: the candidates, their log-likelihoods, the critics' costs and
+STOP probabilities, and the chosen candidate. The options below are the same for every policy.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GPUS` | `0` | GPU ids, e.g. `"0 1 2 3"` |
-| `PROCS_PER_GPU` | `1` | policy processes per GPU (evaluation and collect) |
+| `GPUS` | `CUDA_VISIBLE_DEVICES`, else every GPU | GPU ids, e.g. `"0 1 2 3"` |
+| `PROCS_PER_GPU` | as many as the GPU memory holds, at most 3 | policy processes per GPU (evaluation and collect); a process takes about 22 GB (Uni-NaVid: 30 GB) |
 | `CRITIC_SERVERS` | `one` (Uni-NaVid: `per_gpu`) | `one` Move Critic server on the first GPU for all processes, or one server `per_gpu` |
 | `MODE` | `critic` | `critic` (ArbiterVLN), `none` (the policy alone) or `oracle` (privileged oracle costs, an upper bound) |
 | `ALPHA` | 1.733 (StreamVLN), 4.173 (CorrectNav), 0.836 (Uni-NaVid) | the arbitration bound |
@@ -207,13 +201,12 @@ For the ablation of the bound, `ARBITER_FUSION=linear ARBITER_LAMBDA=<λ>` repla
 
 ## 🏋️ Training
 
-The critics are trained on the policy's own rollouts. The commands are the same for every policy:
+The critics are trained on the policy's own rollouts. For StreamVLN (likewise `correctnav`, `uninavid`):
 
 ```bash
-POLICY=streamvln     # or correctnav, uninavid
-GPUS="0 1 2 3" PROCS_PER_GPU=2 bash policies/$POLICY/scripts/collect.sh
-GPUS="0 1 2 3" bash policies/$POLICY/scripts/build_critic_data.sh
-GPUS="0 1 2 3" bash policies/$POLICY/scripts/train_critics.sh
+bash policies/streamvln/scripts/collect.sh
+bash policies/streamvln/scripts/build_critic_data.sh
+bash policies/streamvln/scripts/train_critics.sh
 ```
 
 1. **Collect** (`runs/<policy>/collect/{r2r,rxr}`): the policy runs on the training episodes in `episodes/` and logs, at
@@ -221,8 +214,8 @@ GPUS="0 1 2 3" bash policies/$POLICY/scripts/train_critics.sh
    executed instead of the policy's chunk, so that off-path states are visited.
 2. **Critic datasets** (`runs/<policy>/critic_data/{r2r,rxr}`): the policy's hidden states, its own encodings of the
    views and the labels. One worker per GPU encodes the views.
-3. **Train** (`critics/<policy>`): the Move Critic on every GPU of `GPUS`, from Qwen3.5-0.8B for 3 epochs on every
-   scene, and the Stop Critic on the CPU. The script then calibrates α: half the 0.8-quantile of the policy's top-1
+3. **Train** (`critics/<policy>`): the Move Critic from Qwen3.5-0.8B for 3 epochs on every scene, on 4 GPUs as in the
+   paper (the first 4, or every GPU of `GPUS` when it is set), and the Stop Critic on the CPU. The script then calibrates α: half the 0.8-quantile of the policy's top-1
    minus top-2 log-likelihood over the collects.
 
 `collect.sh` and `build_critic_data.sh` take `r2r` or `rxr` to process one dataset only. `TRAIN_ARGS` passes extra
