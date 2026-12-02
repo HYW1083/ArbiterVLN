@@ -52,15 +52,6 @@ Val-unseen splits of R2R-CE and RxR-CE (English). All base policies stay frozen.
 | CorrectNav | 65.4 | 62.3 | 69.8 | 62.3 |
 | **CorrectNav + ArbiterVLN** | **68.0** | **63.8** | **72.9** | **64.1** |
 
-<p align="center">
-  <img src="assets/rho_alpha.png" width="45%" alt="Arbitration bound versus quantile">
-  &nbsp;
-  <img src="assets/rho_sr.png" width="45%" alt="Success rate versus quantile">
-</p>
-
-Calibrating the arbitration bound: all three policies improve over their baselines at the shared quantile ρ* = 0.8,
-and fall below them when the bound is removed.
-
 ## 📂 Code Structure
 
 ArbiterVLN runs on top of each policy's own repository. This repository holds the policy-agnostic part and, for each
