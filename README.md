@@ -15,7 +15,7 @@
 <div id="top" align="center">
 
 [![arxiv](https://img.shields.io/badge/arXiv-2612.01567-red?logo=arxiv)](https://arxiv.org/abs/2612.01567)
-![hf](https://img.shields.io/badge/Critics-coming_soon-FF9D00?logo=huggingface&logoColor=white)
+[![hf](https://img.shields.io/badge/Critics-Hugging_Face-FF9D00?logo=huggingface&logoColor=white)](https://huggingface.co/HYWWWWWWW/ArbiterVLN)
 
 </div>
 
@@ -151,7 +151,12 @@ The policies use their official checkpoints:
 | CorrectNav | `checkpoint-1400` (download link in the [CorrectNav README](https://github.com/owlet914/CorrectNav)) | `third_party/CorrectNav/checkpoints/` |
 | Uni-NaVid | [uninavid-7b-full-224-video-fps-1-grid-2](https://huggingface.co/Jzzhang/Uni-NaVid) and `eva_vit_g.pth` (link in the [Uni-NaVid README](https://github.com/jzhzhang/Uni-NaVid)) | `third_party/NaVid-VLN-CE/model_zoo/` |
 
-The trained critics will be released on Hugging Face; the scripts read them from `critics/<policy>/`.
+The trained critics are on [Hugging Face](https://huggingface.co/HYWWWWWWW/ArbiterVLN). Download them into `critics/`,
+where the scripts read them:
+
+```bash
+hf download HYWWWWWWW/ArbiterVLN --local-dir critics
+```
 
 ## 🧪 Evaluation
 
