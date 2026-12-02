@@ -123,7 +123,7 @@ set `CRITIC_PY` to its python).
    [RxR_VLNCE_v0](https://drive.google.com/file/d/145xzLjxBaNTbVgBfQ8e9EsBAV8W-SM0t/view), and extract them into
    `data/datasets/`.
 
-3. **RxR-CE English**: StreamVLN and CorrectNav read the English guide episodes from one file per split:
+3. **RxR-CE English**: write the English guide episodes of each split:
     ```bash
     python tools/prepare_rxr_en.py --split train
     python tools/prepare_rxr_en.py --split val_unseen
