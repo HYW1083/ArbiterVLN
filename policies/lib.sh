@@ -12,6 +12,19 @@
 #   CRITIC_SERVERS  evaluation: "one" Move Critic server on the first GPU of GPUS for all processes, or one server
 #                   "per_gpu" (the default depends on the policy's call rate, common.sh)
 #   SOCKET_DIR      directory of the servers' Unix sockets (default /tmp; socket paths are limited to 107 bytes)
+#   POLICY_DIR      the policy checkout made by setup.sh (default: third_party/..., common.sh)
+#   CHECKPOINT      the policy checkpoint (default: the official one under POLICY_DIR, common.sh)
+#   EPISODES        a file of episode ids: collect or evaluate only these episodes
+#   TRAIN_ARGS      extra arguments of arbitervln.move_critic.train, e.g. "--save_every 2000 --resume"
+#
+# Evaluation (eval.sh):
+#   MODE            critic (ArbiterVLN, default), none (the policy alone) or oracle (privileged oracle costs)
+#   ALPHA, TAU      the arbitration bound (default: the policy's, common.sh) and the temperature (default 4 actions)
+#   MOVE_CRITIC     the Move Critic checkpoint (default: CRITICS/move/best.pt, with its model_config.json)
+#   STOP_CRITIC     the Stop Critic checkpoint (default: CRITICS/stop_critic.pt)
+#   OUT             output directory (default: RUNS/<dataset>_val_unseen_<mode>)
+#   BASELINE        a run directory of the same split: adds the paired McNemar test (tools/paired_test.py)
+#   ARBITER_FUSION=linear with ARBITER_LAMBDA: the unbounded rule log p + lambda * A instead of the bounded one (ablation)
 LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$LIB_DIR/.." && pwd)
 

@@ -179,24 +179,10 @@ bash policies/uninavid/scripts/eval.sh r2r
 
 The script starts the Move Critic server and then the policy processes on every visible GPU. Each run writes
 `summary.txt` (SR, SPL, OS, NE) and logs every decision: the candidates, their log-likelihoods, the critics' costs and
-STOP probabilities, and the chosen candidate. The options below are the same for every policy.
+STOP probabilities, and the chosen candidate.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `GPUS` | `CUDA_VISIBLE_DEVICES`, else every GPU | GPU ids, e.g. `"0 1 2 3"` |
-| `PROCS_PER_GPU` | as many as the GPU memory holds, at most 3 | policy processes per GPU (evaluation and collect); a process takes about 22 GB (Uni-NaVid: 30 GB) |
-| `CRITIC_SERVERS` | `one` (Uni-NaVid: `per_gpu`) | `one` Move Critic server on the first GPU for all processes, or one server `per_gpu` |
-| `MODE` | `critic` | `critic` (ArbiterVLN), `none` (the policy alone) or `oracle` (privileged oracle costs, an upper bound) |
-| `ALPHA` | 1.733 (StreamVLN), 4.173 (CorrectNav), 0.836 (Uni-NaVid) | the arbitration bound |
-| `EPISODES` | | a file of episode ids: evaluate (or collect) only these episodes |
-| `OUT` | `runs/<policy>/<dataset>_val_unseen_<mode>` | output directory |
-| `BASELINE` | | a run directory of the same split: adds the paired McNemar test (`tools/paired_test.py`) |
-| `MOVE_CRITIC`, `STOP_CRITIC` | `critics/<policy>/…` | the trained critics |
-| `POLICY_DIR`, `CHECKPOINT` | `third_party/…` | the policy checkout and checkpoint |
-| `VLN_DATA`, `RUNS`, `CRITICS` | `data`, `runs/<policy>`, `critics/<policy>` | data, outputs and trained critics |
-
-For the ablation of the bound, `ARBITER_FUSION=linear ARBITER_LAMBDA=<λ>` replaces the bounded rule by the unbounded
-`log p + λ·A`.
+`MODE=none` evaluates the policy alone, and `BASELINE=<run directory>` adds a paired McNemar test against that run. The
+other settings, such as GPUs and paths, are listed at the top of `policies/lib.sh`.
 
 ## 🏋️ Training
 
