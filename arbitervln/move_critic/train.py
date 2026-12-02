@@ -9,10 +9,11 @@ ranking accuracy picks the checkpoint, and the test rows are scored at the end. 
 without dev or test, and keeps the last epoch (the critics used in closed loop). Episodes whose goal is unreachable from
 their first call do not train when several datasets are combined.
 
-    torchrun --nproc_per_node 4 -m arbitervln.move_critic.train --out critics/streamvln/move_fold0 \
-        --data runs/streamvln/critic_data/r2r runs/streamvln/critic_data/rxr --fold 0 --epochs 3
     torchrun --nproc_per_node 4 -m arbitervln.move_critic.train --out critics/streamvln/move \
         --data runs/streamvln/critic_data/r2r runs/streamvln/critic_data/rxr --all_scenes --epochs 3
+
+The critics of the paper are trained this way (every policy, 4 GPUs x 8 calls). --fold k instead holds out the scenes
+of fold k, for an offline test of the critic.
 
 --init continues from a trained critic (with --epochs 0 it only evaluates it on the test rows). --no_z feeds zeros in
 place of the policy's hidden state z (the "without z" ablation). --save_every / --resume make long runs restartable:

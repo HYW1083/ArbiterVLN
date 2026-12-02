@@ -17,7 +17,7 @@ Setup, data, evaluation and training work the same way for every policy and are 
 | Bound α (ρ* = 0.8) | 1.733 |
 | τ | 4 actions |
 | Move Critic servers | one, on the first GPU of `GPUS` (`CRITIC_SERVERS=per_gpu` for one per GPU) |
-| Move Critic training | 3 epochs with the scenes of fold 0 held out, then 1 epoch on every scene at half the learning rates |
+| Move Critic training | 3 epochs on every scene (240 min on 4 A100) |
 
 | R2R-CE val-unseen | NE | OS | SR | SPL |
 |---|---|---|---|---|

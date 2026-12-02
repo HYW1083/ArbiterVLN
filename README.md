@@ -19,17 +19,15 @@
 
 </div>
 
-## 🏠 About
+## 🧭 About
 
-A frozen VLN policy can stop too early or take a wrong turn when it follows its own top choice.
-ArbiterVLN adds critics that check the policy's candidate actions: they reject premature stops and correct wrong moves,
-overriding the policy only when its preference is weak.
+ArbiterVLN improves a frozen VLN policy at test time through bounded arbitration.
 
 <p align="center">
   <img src="assets/framework.png" width="100%" alt="Overview of ArbiterVLN">
 </p>
 
-At each decision step, the action chunk proposed by a **frozen** VLN policy competes against a small library of alternative chunks.
+At each decision step, the action chunk proposed by the **frozen** policy competes against a small library of alternative chunks.
 Two trained critics evaluate the candidates:
 
 - **Move Critic**: a small language model that receives the same instruction and observations as the policy, together with the policy's hidden states, and estimates how many actions would remain to the goal after each candidate move.
@@ -37,11 +35,11 @@ Two trained critics evaluate the candidates:
 
 ArbiterVLN uses the policy's likelihoods as a prior. The critics may raise or lower each candidate's likelihood only within a **bounded range**, so a choice that clearly leads the others is never overturned.
 Both critics are trained on the policy's own trajectories from only 7,705 episodes, a quarter of the R2R-CE and RxR-CE training sets.
-The bound for each policy is set from the same percentile of its score gaps, without additional labels.
+The bound for each policy is set from the same percentile of its own score gaps.
 
-## 📊 Results
+## 📈 Results
 
-Val-unseen splits of R2R-CE and RxR-CE (English). All base policies stay frozen.
+Val-unseen splits of R2R-CE and RxR-CE (English).
 
 | Method | R2R-CE SR↑ | R2R-CE SPL↑ | RxR-CE SR↑ | RxR-CE SPL↑ |
 |---|---|---|---|---|
@@ -52,10 +50,7 @@ Val-unseen splits of R2R-CE and RxR-CE (English). All base policies stay frozen.
 | CorrectNav | 65.4 | 62.3 | 69.8 | 62.3 |
 | **CorrectNav + ArbiterVLN** | **68.0** | **63.8** | **72.9** | **64.1** |
 
-## 📂 Code Structure
-
-ArbiterVLN runs on top of each policy's own repository. This repository holds the policy-agnostic part and, for each
-policy, a setup script that clones the policy at the commit we used, applies a small patch and adds our files.
+## 🗂️ Code Structure
 
 ```
 arbitervln/              policy-agnostic part
@@ -76,7 +71,7 @@ tools/                   RxR-CE English episodes; paired McNemar test and bootst
 Each policy keeps its own environment. The Move Critic runs in a separate one and serves the policy processes over a
 Unix socket.
 
-## 🛠 Getting Started
+## ⚙️ Getting Started
 
 We test under the following environments:
 
@@ -115,7 +110,6 @@ We test under the following environments:
     [StreamVLN](https://github.com/OpenRobotLab/StreamVLN),
     [CorrectNav](https://github.com/owlet914/CorrectNav),
     [NaVid-VLN-CE](https://github.com/jzhzhang/NaVid-VLN-CE).
-    ArbiterVLN adds no package to them; the scripts put this repository on `PYTHONPATH`.
 
 4. **Point the scripts at the environments**
     ```bash
@@ -123,7 +117,7 @@ We test under the following environments:
     export POLICY_PY=/path/to/envs/<policy>/bin/python    # the environment of the policy you run
     ```
 
-## 📁 Data Preparation
+## 💾 Data Preparation
 
 1. **Scene Datasets**: download the MP3D scenes from the [official project page](https://niessner.github.io/Matterport/)
    and place them under `data/scene_datasets/mp3d/`.
@@ -166,9 +160,9 @@ data/
         └── ...
 ```
 
-## 🏆 Model Zoo
+## 📦 Model Zoo
 
-ArbiterVLN keeps the official checkpoint of each policy frozen:
+The policies use their official checkpoints:
 
 | Policy | Checkpoint | Location (or set `CHECKPOINT`) |
 |---|---|---|
@@ -179,13 +173,7 @@ ArbiterVLN keeps the official checkpoint of each policy frozen:
 The trained critics will be released on Hugging Face. The scripts read them from `critics/<policy>/move/best.pt` (with
 its `model_config.json`) and `critics/<policy>/stop_critic.pt`, or from `MOVE_CRITIC` and `STOP_CRITIC`.
 
-| Policy | Policy state z | α | Move Critic training |
-|---|---|---|---|
-| StreamVLN | layer 24 | 1.733 | 3 epochs (fold 0 held out) + 1 epoch on all scenes |
-| CorrectNav | layer 24 | 4.173 | 3 epochs on all scenes |
-| Uni-NaVid | layer 16 | 0.836 | 3 epochs on all scenes |
-
-## 🤖 Evaluation
+## 🧪 Evaluation
 
 The three policies share the same scripts and options. Replace `r2r` by `rxr` for RxR-CE.
 
@@ -200,17 +188,13 @@ writes `summary.txt` (SR, SPL, OS, NE) and logs every decision: the candidates, 
 costs and STOP probabilities, and the chosen candidate. A policy process takes about 22 GB (StreamVLN, CorrectNav) or
 24–30 GB (Uni-NaVid), and a Move Critic server about 6 GB.
 
-A server answers one request at a time, in 60–90 ms. With 12 processes, StreamVLN and CorrectNav call the critic about
-5–7 times per second, so a single server is busy 40% of the time and costs about 1% in speed. Uni-NaVid calls it about 16
-times per second, more than one server can answer, so it runs one server per GPU.
-
 | Variable | Default | Meaning |
 |---|---|---|
 | `GPUS` | `0` | GPU ids, e.g. `"0 1 2 3"` |
 | `PROCS_PER_GPU` | `1` | policy processes per GPU (evaluation and collect) |
 | `CRITIC_SERVERS` | `one` (Uni-NaVid: `per_gpu`) | `one` Move Critic server on the first GPU for all processes, or one server `per_gpu` |
 | `MODE` | `critic` | `critic` (ArbiterVLN), `none` (the policy alone) or `oracle` (privileged oracle costs, an upper bound) |
-| `ALPHA` | the paper's | the arbitration bound |
+| `ALPHA` | 1.733 (StreamVLN), 4.173 (CorrectNav), 0.836 (Uni-NaVid) | the arbitration bound |
 | `EPISODES` | | a file of episode ids: evaluate (or collect) only these episodes |
 | `OUT` | `runs/<policy>/<dataset>_val_unseen_<mode>` | output directory |
 | `BASELINE` | | a run directory of the same split: adds the paired McNemar test (`tools/paired_test.py`) |
@@ -221,7 +205,7 @@ times per second, more than one server can answer, so it runs one server per GPU
 For the ablation of the bound, `ARBITER_FUSION=linear ARBITER_LAMBDA=<λ>` replaces the bounded rule by the unbounded
 `log p + λ·A`.
 
-## 🚀 Training
+## 🏋️ Training
 
 The critics are trained on the policy's own rollouts. The commands are the same for every policy:
 
@@ -237,21 +221,16 @@ GPUS="0 1 2 3" bash policies/$POLICY/scripts/train_critics.sh
    executed instead of the policy's chunk, so that off-path states are visited.
 2. **Critic datasets** (`runs/<policy>/critic_data/{r2r,rxr}`): the policy's hidden states, its own encodings of the
    views and the labels. One worker per GPU encodes the views.
-3. **Train** (`critics/<policy>`): the Move Critic on every GPU of `GPUS` and the Stop Critic on the CPU. The script
-   then calibrates α: half the 0.8-quantile of the policy's top-1 minus top-2 log-likelihood over the collects.
+3. **Train** (`critics/<policy>`): the Move Critic on every GPU of `GPUS`, from Qwen3.5-0.8B for 3 epochs on every
+   scene, and the Stop Critic on the CPU. The script then calibrates α: half the 0.8-quantile of the policy's top-1
+   minus top-2 log-likelihood over the collects.
 
 `collect.sh` and `build_critic_data.sh` take `r2r` or `rxr` to process one dataset only. `TRAIN_ARGS` passes extra
 arguments to `arbitervln.move_critic.train`, e.g. `"--save_every 2000 --resume"` for a restartable run. Policy-specific
 notes are in each policy's README: [StreamVLN](policies/streamvln/README.md), [CorrectNav](policies/correctnav/README.md),
 [Uni-NaVid](policies/uninavid/README.md).
 
-## 📝 TODO List
-
-- ✅ Release the [arXiv paper](https://arxiv.org/abs/2612.01567) (Dec. 1, 2026)
-- ✅ Release the code: critics, bounded arbitration, StreamVLN / CorrectNav / Uni-NaVid integration
-- ⬜ Release the trained critics on Hugging Face
-
-## 🔗 Citation
+## 📜 Citation
 
 If you find our work helpful, please consider citing:
 
@@ -264,7 +243,7 @@ If you find our work helpful, please consider citing:
 }
 ```
 
-## 👏 Acknowledgements
+## 🙏 Acknowledgements
 
 ArbiterVLN builds on [StreamVLN](https://github.com/OpenRobotLab/StreamVLN),
 [CorrectNav](https://github.com/owlet914/CorrectNav), [Uni-NaVid](https://github.com/jzhzhang/Uni-NaVid),

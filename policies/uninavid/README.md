@@ -44,9 +44,8 @@ GPUS="0 1 2 3" bash policies/uninavid/scripts/train_critics.sh
 
 - A policy process holds about 16 GB and peaks at 24–30 GB, so 2 per 80 GB GPU is safe. A process that runs out of
   memory restarts and resumes its split (`ATTEMPTS`, default 5).
-- Uni-NaVid samples its reply. This agent seeds the draw by scene, episode and step, so its runs are repeatable. The
-  paper's baseline rows are the official agent (`run.py --model-name uni-navid`, as in NaVid-VLN-CE's README), whose
-  draws are not seeded. ArbiterVLN's decisions do not depend on the draw.
+- Uni-NaVid samples its reply; this agent seeds the draw by scene, episode and step. The paper's baseline rows come
+  from the official agent (`run.py --model-name uni-navid`, as in NaVid-VLN-CE's README).
 - The collect cuts each dataset into splits (`R2R_SPLITS`, default 24; `RXR_SPLITS`, default 48) that the processes take
   from a queue; rerunning `collect.sh` resumes the unfinished ones.
 - The critic datasets take about 47 GB for z and 79 GB for the views. `DELETE_FEATURES=1` removes the raw features of

@@ -17,13 +17,12 @@ Setup, data, evaluation and training work the same way for every policy and are 
 | Bound α (ρ* = 0.8) | 4.173 |
 | τ | 4 actions |
 | Move Critic servers | one, on the first GPU of `GPUS` (`CRITIC_SERVERS=per_gpu` for one per GPU) |
-| Move Critic training | 3 epochs on every scene |
+| Move Critic training | 3 epochs on every scene (about 7 h on 4 A100) |
 
 ## Setup
 
 - `bash policies/correctnav/setup.sh` clones CorrectNav at `f719e7f` into `third_party/CorrectNav` and copies
-  `overlay/` into it. No upstream file is modified. The scripts read the data from `data/` of this repository
-  (`VLN_DATA`).
+  `overlay/` into it. The scripts read the data from `data/` of this repository (`VLN_DATA`).
 - Environment: CorrectNav's README (Python 3.10, habitat-sim 0.3.3, habitat-lab 0.3.1, the `CorrectNav` package).
 - Checkpoint: `third_party/CorrectNav/checkpoints/checkpoint-1400`, or set `CHECKPOINT`.
 - `build_critic_data.sh` renders the critic views with the StreamVLN overlay's renderer, which builds the same SigLIP
